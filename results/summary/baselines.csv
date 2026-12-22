@@ -1,0 +1,4 @@
+model,n_seeds,auprc_mean,auprc_std,roc_auc_mean,roc_auc_std,fraud_recall_at_1pct_fpr_mean,fraud_recall_at_1pct_fpr_std,precision_at_0.5_mean,precision_at_0.5_std,recall_at_0.5_mean,recall_at_0.5_std,train_loss_mean,train_loss_std,test_loss_mean,test_loss_std,loss_gap_mean,loss_gap_std
+mlp_plain,5,0.743842,0.063615,0.941789,0.020969,0.843902,0.027208,0.551504,0.128835,0.809756,0.039244,0.004769,0.003194,0.015380,0.004937,0.010610,0.003162
+mlp_regularised,5,0.740920,0.044564,0.969061,0.010647,0.886179,0.038133,0.084729,0.023599,0.895935,0.032214,0.085956,0.025687,0.086801,0.026349,0.000845,0.002343
+xgb_reference,5,0.782161,0.053813,0.973868,0.005984,0.876423,0.027809,0.603141,0.161810,0.830894,0.030092,0.079418,0.165270,0.080982,0.164432,0.001565,0.000987

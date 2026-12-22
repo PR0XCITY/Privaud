@@ -1,0 +1,38 @@
+data_config: configs/data.yaml
+seeds: [0, 1, 2, 3, 4]
+output_dir: results/models
+summary_dir: results/summary
+batch_size: 256
+quick:
+  seeds: [0]
+  max_epochs: 5
+  max_estimators: 100
+variants:
+  mlp_plain:
+    kind: mlp
+    hidden: [64, 32]
+    dropout: 0.0
+    lr: 0.001
+    weight_decay: 0.0
+    epochs: 60
+    early_stopping: null
+  mlp_regularised:
+    kind: mlp
+    hidden: [64, 32]
+    dropout: 0.3
+    lr: 0.001
+    weight_decay: 0.0001
+    epochs: 60
+    early_stopping:
+      patience: 5
+  xgb_reference:
+    kind: xgboost
+    early_stopping_rounds: 50
+    params:
+      n_estimators: 500
+      max_depth: 4
+      learning_rate: 0.05
+      subsample: 0.8
+      colsample_bytree: 0.8
+      tree_method: hist
+      n_jobs: 4
