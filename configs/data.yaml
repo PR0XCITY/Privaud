@@ -1,0 +1,13 @@
+path: data/raw/creditcard.csv
+checksum: 76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89
+splits:
+  target_fraction: 0.5
+  member_fraction: 0.5
+  validation_fraction: 0.1
+  output_dir: results/splits
+seeds:
+- 0
+- 1
+- 2
+- 3
+- 4

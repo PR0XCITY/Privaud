@@ -1,0 +1,38 @@
+{
+  "rows": 284807,
+  "frauds": 492,
+  "normals": 284315,
+  "fraud_rate": 0.001727,
+  "sha256": "76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89",
+  "split_seed": 0,
+  "split_counts_seed_0": {
+    "members": {
+      "normal": 63969,
+      "fraud": 111
+    },
+    "validation": {
+      "normal": 7109,
+      "fraud": 12
+    },
+    "nonmembers": {
+      "normal": 71079,
+      "fraud": 123
+    },
+    "reference": {
+      "normal": 142158,
+      "fraud": 246
+    }
+  },
+  "top10_v_correlation_with_class": {
+    "V17": -0.326481,
+    "V14": -0.302544,
+    "V12": -0.260593,
+    "V10": -0.216883,
+    "V16": -0.196539,
+    "V3": -0.192961,
+    "V7": -0.187257,
+    "V11": 0.154876,
+    "V4": 0.133447,
+    "V18": -0.111485
+  }
+}
