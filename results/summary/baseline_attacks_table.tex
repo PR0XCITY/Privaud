@@ -1,0 +1,15 @@
+\begin{table*}[t]
+\centering
+\caption{Membership inference against baseline targets, mean $\pm$ std over 5 seed(s). TPR values are at the stated FPR; Adv. is max(TPR $-$ FPR).}
+\label{tab:baseline-attacks}
+\begin{tabular}{lccccccc}
+\toprule
+Attack / target & AUC & TPR@0.1\% & Adv. & Fraud AUC & Fraud TPR@1\% & Normal AUC & Normal TPR@1\% \\
+\midrule
+Loss threshold / plain & 0.499 $\pm$ 0.002 & 0.001 $\pm$ 0.000 & 0.003 $\pm$ 0.001 & 0.563 $\pm$ 0.049 & 0.009 $\pm$ 0.006 & 0.499 $\pm$ 0.002 & 0.010 $\pm$ 0.000 \\
+Shadow model / plain & 0.499 $\pm$ 0.002 & 0.001 $\pm$ 0.000 & 0.003 $\pm$ 0.001 & 0.647 $\pm$ 0.064 & 0.041 $\pm$ 0.030 & 0.499 $\pm$ 0.002 & 0.009 $\pm$ 0.000 \\
+Loss threshold / regularised & 0.500 $\pm$ 0.002 & 0.001 $\pm$ 0.000 & 0.003 $\pm$ 0.002 & 0.487 $\pm$ 0.019 & 0.016 $\pm$ 0.012 & 0.500 $\pm$ 0.002 & 0.010 $\pm$ 0.001 \\
+Shadow model / regularised & 0.499 $\pm$ 0.002 & 0.001 $\pm$ 0.000 & 0.003 $\pm$ 0.001 & 0.534 $\pm$ 0.059 & 0.013 $\pm$ 0.010 & 0.499 $\pm$ 0.002 & 0.010 $\pm$ 0.001 \\
+\bottomrule
+\end{tabular}
+\end{table*}

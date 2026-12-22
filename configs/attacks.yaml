@@ -1,0 +1,18 @@
+baselines_config: configs/baselines.yaml
+seeds: [0, 1, 2, 3, 4]
+targets: [mlp_plain, mlp_regularised]
+attacks: [loss_threshold, shadow]
+shadow_cache_dir: results/models/shadow
+min_expected_false_positives: 1.0
+shadow:
+  num_shadows: 4
+  in_fraction: 0.5
+  validation_fraction: 0.1
+  batch_size: 256
+  max_attack_rows_per_class: 50000
+  attack_hidden: [32]
+  attack_max_iter: 300
+quick:
+  seeds: [0]
+  num_shadows: 2
+  max_epochs: 5
