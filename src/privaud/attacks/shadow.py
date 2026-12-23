@@ -19,6 +19,7 @@ from privaud.attacks.scores import (
     stack_member_nonmember_labels,
 )
 from privaud.data import build_feature_scaler, make_torch_dataloaders
+from privaud.dp import train_private_mlp
 from privaud.logs import get_structured_logger, log_structured_event
 from privaud.models import load_fraud_mlp_safetensors, save_model_state_safetensors
 from privaud.train import train_nonprivate_mlp
@@ -94,7 +95,8 @@ def train_or_load_shadow_model(
         rf, y, sd, float(sc.get("in_fraction", 0.5)), float(sc.get("validation_fraction", 0.1))
     )
     tl, el, _ = make_torch_dataloaders(df, sp, bs=int(sc.get("batch_size", 256)), seed=sd)
-    o = train_nonprivate_mlp({**tc, "output_dir": None}, (tl, el), sd)
+    ft = train_private_mlp if "epsilon" in tc else train_nonprivate_mlp
+    o = ft({**tc, "output_dir": None}, (tl, el), sd)
     cd.mkdir(parents=True, exist_ok=True)
     save_model_state_safetensors(o.model, mp)
     np.savez(ip, **sp)

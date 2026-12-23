@@ -26,6 +26,7 @@ class TrainingOutcome:
     path: Path | None
     best_epoch: int
     history: list[dict[str, float]] = field(default_factory=list)
+    privacy: dict[str, float] = field(default_factory=dict)
 
 
 def seed_everything_deterministically(s: int) -> None:
