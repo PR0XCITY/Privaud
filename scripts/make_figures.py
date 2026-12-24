@@ -1,5 +1,8 @@
 import argparse
 from pathlib import Path
+from typing import Any
+
+import pandas as pd
 
 from privaud.experiments import load_grid_config, load_grid_results, order_grid_targets
 from privaud.logs import get_structured_logger, log_structured_event
@@ -10,10 +13,21 @@ from privaud.plots import (
     plot_per_class_leakage,
     plot_privacy_utility,
 )
+from privaud.upgrade_plots import plot_vulnerability_against_outlierness, plot_worst_case_leakage
+from privaud.vulnerability import load_vulnerability_config
 
 ROOT = Path(__file__).resolve().parents[1]
 
 lg = get_structured_logger("privaud.figures")
+
+
+def write_upgrade_figures(od: Path, quick: bool) -> None:
+    vc: dict[str, Any] = load_vulnerability_config(
+        ROOT / "configs" / "vulnerability.yaml", ROOT, quick
+    )
+    if (vc["scores_dir"] / "records.npz").is_file():
+        plot_vulnerability_against_outlierness(vc["scores_dir"] / "records.npz", od)
+        plot_worst_case_leakage(pd.read_csv(vc["summary_dir"] / "worst_case.csv"), od)
 
 
 def main() -> None:
@@ -33,6 +47,7 @@ def main() -> None:
         cf["scores_dir"], t, sorted(int(s) for s in g.loc[g["target"] == t, "seed"].unique()), od
     )
     plot_attack_comparison(g, order_grid_targets(g), od)
+    write_upgrade_figures(od, a.quick)
     log_structured_event(
         lg, "figures_written", output_dir=str(od), files=sorted(p.name for p in od.glob("fig_*"))
     )

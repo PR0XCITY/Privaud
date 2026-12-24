@@ -21,3 +21,4 @@ results/*
 ToShow/
 *.pdf
 node_modules/
+UPGRADE_PROGRESS.md
