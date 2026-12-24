@@ -21,4 +21,4 @@ results/*
 !app/assets/**/*.pt
 !app/assets/**/*.safetensors
 ToShow/
-results/summary/baseline_attacks_roc_seed0_quick.pdf
+*.pdf
