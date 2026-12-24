@@ -1,4 +1,4 @@
-import { recordsSchema, summarySchema, type DemoData } from './schema'
+import { populationSchema, recordsSchema, summarySchema, type DemoData } from './schema'
 
 async function fetchLocalJson(p: string): Promise<unknown> {
   const r = await fetch(p)
@@ -7,9 +7,14 @@ async function fetchLocalJson(p: string): Promise<unknown> {
 }
 
 export async function loadDemoData(): Promise<DemoData> {
-  const [a, b] = await Promise.all([
+  const [a, b, c] = await Promise.all([
     fetchLocalJson('/assets/records.json'),
     fetchLocalJson('/assets/summary.json'),
+    fetchLocalJson('/assets/population.json'),
   ])
-  return { records: recordsSchema.parse(a).records, summary: summarySchema.parse(b) }
+  return {
+    records: recordsSchema.parse(a).records,
+    summary: summarySchema.parse(b),
+    population: populationSchema.parse(c).records,
+  }
 }

@@ -1,3 +1,5 @@
+import type { LiveAttack } from '../lib/useLiveAttack'
+
 const RADIUS = 84
 const CENTER = 110
 const ARC = `M ${CENTER - RADIUS} ${CENTER} A ${RADIUS} ${RADIUS} 0 0 1 ${CENTER + RADIUS} ${CENTER}`
@@ -21,7 +23,28 @@ function renderGaugeTick(t: number) {
   )
 }
 
-export function Gauge({ value, label }: { value: number; label: string }) {
+export function LiveGauge({ state, label }: { state: LiveAttack; label: string }) {
+  if (state.status === 'error')
+    return (
+      <p className="min-h-40 text-lg" role="alert">
+        The attack could not run. Reload the page to try again.
+      </p>
+    )
+  return (
+    <div aria-busy={state.status === 'loading'}>
+      <Gauge value={state.value?.score ?? 0} label={label} pending={!state.value} />
+      <p className="text-center font-mono text-xs text-mute" data-testid="attack-time">
+        {state.value
+          ? `attack computed in ${state.value.milliseconds.toFixed(1)} ms on your device`
+          : 'running the attack'}
+      </p>
+    </div>
+  )
+}
+
+type GaugeProps = { value: number; label: string; pending?: boolean }
+
+export function Gauge({ value, label, pending = false }: GaugeProps) {
   const p = Math.round(value * 100)
   return (
     <figure className="m-0">
@@ -57,7 +80,7 @@ export function Gauge({ value, label }: { value: number; label: string }) {
           />
         </g>
         <text x={CENTER} y={102} textAnchor="middle" className="fill-ink font-mono text-[40px]">
-          {p}%
+          {pending ? '…' : `${p}%`}
         </text>
       </svg>
     </figure>

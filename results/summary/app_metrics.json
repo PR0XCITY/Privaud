@@ -1,59 +1,71 @@
 {
   "build_bytes": {
-    "raw": 16033285,
-    "brotli": 3446633
+    "raw": 16435275,
+    "brotli": 3699150
   },
   "first_load_ms": {
     "first_contentful_paint": {
       "n": 5,
-      "median": 145,
-      "p95": 911,
-      "max": 911
+      "median": 91,
+      "p95": 221,
+      "max": 221
     },
     "first_fraud_score_visible": {
       "n": 5,
-      "median": 599,
-      "p95": 685,
-      "max": 685
+      "median": 323,
+      "p95": 379,
+      "max": 379
+    },
+    "first_live_attack_done": {
+      "n": 5,
+      "median": 345,
+      "p95": 402,
+      "max": 402
     }
   },
   "onnx_model_load_ms": {
     "first_model_with_wasm_startup": {
       "n": 5,
-      "median": 333.8,
-      "p95": 357.6,
-      "max": 357.6
+      "median": 160.9,
+      "p95": 162.8,
+      "max": 162.8
     },
     "later_models": {
-      "n": 15,
-      "median": 8.1,
-      "p95": 12.1,
-      "max": 12.1
+      "n": 70,
+      "median": 4.6,
+      "p95": 10.9,
+      "max": 11.5
     }
   },
   "prediction_latency_ms": {
+    "n": 404,
+    "median": 0.12,
+    "p95": 0.23,
+    "max": 4.25
+  },
+  "live_attack_latency_ms": {
     "n": 405,
-    "median": 0.27,
-    "p95": 0.41,
-    "max": 12.55
+    "median": 0.12,
+    "p95": 0.2,
+    "max": 1.46
   },
   "lighthouse": {
     "desktop": {
-      "performance": 89,
+      "performance": 100,
       "best_practices": 100,
-      "largest_contentful_paint_ms": 205,
-      "total_blocking_time_ms": 275
+      "largest_contentful_paint_ms": 201,
+      "total_blocking_time_ms": 41
     },
     "mobile": {
-      "performance": 74,
+      "performance": 88,
       "best_practices": 100,
-      "largest_contentful_paint_ms": 754,
-      "total_blocking_time_ms": 1491
+      "largest_contentful_paint_ms": 752,
+      "total_blocking_time_ms": 480
     }
   },
   "environment": {
     "browser": "Chrome/159.0.8154.113",
     "platform": "win32"
   },
-  "notes": "Local production build served over localhost with the vercel.json headers and brotli. Load times exclude real network latency; Lighthouse simulates its own throttling. Each cold visit uses a new browser context with an empty cache."
+  "notes": "Local production build served over localhost with the vercel.json headers and brotli. Load times exclude real network latency; Lighthouse simulates its own throttling. Each cold visit uses a new browser context with an empty cache. A live attack is five forward passes plus the ranking; the population answers are cached."
 }

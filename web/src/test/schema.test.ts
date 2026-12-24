@@ -8,6 +8,7 @@ import {
   parseEpsilon,
   parseRecordId,
   parseSliderPosition,
+  populationSchema,
   recordsSchema,
   summarySchema,
 } from '../lib/schema'
@@ -34,12 +35,14 @@ describe('shipped assets', function describeAssets() {
         return v.member
       }),
     ).toHaveLength(100)
+    expect(populationSchema.parse(readAsset('population')).records).toHaveLength(300)
     expect(summarySchema.parse(readAsset('summary')).epsilons).toHaveLength(6)
   })
 
   it('include a model for every slider position', function checkModels() {
     for (const e of EPSILONS) {
-      expect(readFileSync(`public/assets/models/eps_${e}.onnx`).length).toBeGreaterThan(1000)
+      for (const m of ['target', 'ref1', 'ref2', 'ref3', 'ref4'])
+        expect(readFileSync(`public/assets/models/eps_${e}_${m}.onnx`).length).toBeGreaterThan(1000)
     }
   })
 })
@@ -104,7 +107,7 @@ describe('invalid data', function describeInvalidData() {
 })
 
 describe('allowed values', function describeAllowedValues() {
-  it.each(['4', '-1', '1.5', '', ' 1', '01', 1, null, 'inf'])(
+  it.each(['3', '-1', '1.5', '', ' 1', '01', 1, null, 'inf'])(
     'slider rejects %j',
     function checkSlider(v) {
       expect(parseSliderPosition(v)).toBeNull()
@@ -118,12 +121,12 @@ describe('allowed values', function describeAllowedValues() {
     },
   )
 
-  it.each(['2', '10', 5, '', null, '__proto__'])('epsilon rejects %j', function checkEpsilon(v) {
+  it.each(['2', '5', 5, '', null, '__proto__'])('epsilon rejects %j', function checkEpsilon(v) {
     expect(parseEpsilon(v)).toBeNull()
   })
 
   it('accepts every allowed value', function checkAccepted() {
-    expect(['0', '1', '2', '3'].map(parseSliderPosition)).toEqual([...EPSILONS])
+    expect(['0', '1', '2'].map(parseSliderPosition)).toEqual([...EPSILONS])
     expect(EPSILONS.map(parseEpsilon)).toEqual([...EPSILONS])
     expect(parseRecordId('200')).toBe(200)
   })

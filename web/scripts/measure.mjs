@@ -38,6 +38,7 @@ function readPageTimings() {
     paint: performance.getEntriesByName('first-contentful-paint')[0]?.startTime,
     loads: readMeasures('onnx-load-'),
     predictions: readMeasures('onnx-predict'),
+    attacks: readMeasures('live-attack'),
   }
 }
 
@@ -49,11 +50,11 @@ function setInputValue([k, v]) {
 }
 
 function countPredictions() {
-  return performance.getEntriesByName('onnx-predict').length
+  return performance.getEntriesByName('live-attack').length
 }
 
 function hasMorePredictions(n) {
-  return performance.getEntriesByName('onnx-predict').length > n
+  return performance.getEntriesByName('live-attack').length > n
 }
 
 function throwOnPageProblem(p) {
@@ -78,8 +79,10 @@ async function measureColdVisit(b, u, n) {
   await p.goto(u, { waitUntil: 'load' })
   await p.waitForSelector('[data-testid="score-attack"]')
   const t = await p.evaluate('performance.now()')
+  await p.waitForFunction(hasMorePredictions, {}, 0)
+  const q = await p.evaluate('performance.now()')
   const w = []
-  for (const k of ['1', '2', '3']) {
+  for (const k of ['1', '2']) {
     const i = await p.evaluate(countPredictions)
     await p.evaluate(setInputValue, ['#epsilon', k])
     await p.waitForFunction(hasMorePredictions, {}, i)
@@ -93,7 +96,7 @@ async function measureColdVisit(b, u, n) {
   w.push(...v)
   await c.close()
   if (w.length) throw new Error(`page problems: ${[...new Set(w)].join(' | ')}`)
-  return { ...m, ready: t }
+  return { ...m, ready: t, attacked: q }
 }
 
 async function scoreWithLighthouse(b, u, c) {
@@ -126,7 +129,7 @@ async function measureProductionBuild() {
     const first = []
     const later = []
     for (const r of v) {
-      for (const [n, t] of r.loads) (n === 'onnx-load-inf' ? first : later).push(t)
+      for (const [n, t] of r.loads) (n === 'onnx-load-eps_inf_target' ? first : later).push(t)
     }
     const o = {
       build_bytes: { raw: sumFileSizes(files, 'raw'), brotli: sumFileSizes(files, 'brotli') },
@@ -143,6 +146,12 @@ async function measureProductionBuild() {
           }),
           0,
         ),
+        first_live_attack_done: summariseValues(
+          v.map(function takeAttacked(r) {
+            return r.attacked
+          }),
+          0,
+        ),
       },
       onnx_model_load_ms: {
         first_model_with_wasm_startup: summariseValues(first, 1),
@@ -150,6 +159,12 @@ async function measureProductionBuild() {
       },
       prediction_latency_ms: summariseValues(
         v[0].predictions.map(function takeDuration(r) {
+          return r[1]
+        }),
+        2,
+      ),
+      live_attack_latency_ms: summariseValues(
+        v[0].attacks.map(function takeAttackDuration(r) {
           return r[1]
         }),
         2,
@@ -162,7 +177,8 @@ async function measureProductionBuild() {
       notes:
         'Local production build served over localhost with the vercel.json headers and brotli. ' +
         'Load times exclude real network latency; Lighthouse simulates its own throttling. ' +
-        'Each cold visit uses a new browser context with an empty cache.',
+        'Each cold visit uses a new browser context with an empty cache. ' +
+        'A live attack is five forward passes plus the ranking; the population answers are cached.',
     }
     await writeFile(OUT, JSON.stringify(o, null, 2) + '\n')
     process.stdout.write(JSON.stringify(o, null, 2) + '\n')
