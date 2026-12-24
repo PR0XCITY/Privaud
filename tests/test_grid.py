@@ -89,6 +89,8 @@ def test_grid_config_covers_all_targets_and_seeds() -> None:
         "dp_eps_2",
         "dp_eps_1",
         "dp_eps_0.5",
+        "xgb_target",
+        "xgb_deep",
     ]
     assert cf["seeds"] == [0, 1, 2, 3, 4]
     q = load_grid_config(ROOT / "configs" / "grid.yaml", ROOT, True)
@@ -125,6 +127,17 @@ def test_grid_runs_then_resumes_only_missing_rows(
     cf["attack_settings"]["rmia"]["gamma"] = 2.0
     with pytest.raises(ValueError, match="different configuration"):
         run_experiment_grid(cf)
+
+
+def test_xgboost_targets_run_through_every_attack(tiny_grid_config: dict[str, Any]) -> None:
+    cf = tiny_grid_config
+    cf["targets"] = ["xgb_target"]
+    cf["xgb"]["output_dir"] = str(cf["reference_dir"] / "targets")
+    cf["xgb"]["variants"]["xgb_target"]["params"].update({"n_estimators": 20, "n_jobs": 1})
+    g = run_experiment_grid(cf)
+    assert sorted(g["attack"]) == ["lira", "loss_threshold", "rmia", "shadow"]
+    assert g["overall_auc"].between(0, 1).all()
+    assert len(list(cf["reference_dir"].rglob("shadow_*.ubj"))) == 2
 
 
 def test_append_preserves_existing_rows(tmp_path: Path) -> None:

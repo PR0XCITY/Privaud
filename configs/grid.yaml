@@ -1,9 +1,10 @@
 data_config: configs/data.yaml
 baselines_config: configs/baselines.yaml
 dp_config: configs/dp.yaml
+xgb_config: configs/xgb.yaml
 attacks_config: configs/attacks.yaml
 seeds: [0, 1, 2, 3, 4]
-targets: [mlp_plain, mlp_regularised, dp]
+targets: [mlp_plain, mlp_regularised, dp, xgb_target, xgb_deep]
 epsilons: [.inf, 10, 5, 2, 1, 0.5]
 attacks: [loss_threshold, shadow, lira, rmia]
 num_references: 8

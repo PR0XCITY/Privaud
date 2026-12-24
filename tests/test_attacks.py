@@ -121,7 +121,7 @@ def test_shadow_attack_runs_and_caching_reloads(
     def fail_if_retrained(*_: object, **__: object) -> None:
         raise AssertionError("shadow model was retrained instead of loaded from cache")
 
-    monkeypatch.setattr(shadow_module, "train_nonprivate_mlp", fail_if_retrained)
+    monkeypatch.setattr(shadow_module, "train_nonprivate_model", fail_if_retrained)
     b = fit_shadow_attack(tc, SHADOW_CFG, random_label_frame, sp, 0, tmp_path)
     assert b.trained_shadows == 0
     assert b.loaded_shadows == 2

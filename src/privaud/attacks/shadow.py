@@ -23,8 +23,12 @@ from privaud.attacks.scores import (
 from privaud.data import build_feature_scaler, make_torch_dataloaders
 from privaud.dp import format_epsilon_label, train_dp_mlp
 from privaud.logs import get_structured_logger, log_structured_event
-from privaud.models import load_fraud_mlp_safetensors, save_model_state_safetensors
-from privaud.train import train_nonprivate_mlp
+from privaud.xgb_model import (
+    get_model_file_suffix,
+    load_target_model,
+    save_target_model,
+    train_nonprivate_model,
+)
 
 lg = get_structured_logger("privaud.attacks.shadow")
 
@@ -128,7 +132,8 @@ def train_or_load_shadow_model(
     cd: Path,
     e: float | None = None,
 ) -> tuple[nn.Module, dict[str, np.ndarray], bool]:
-    mp = cd / f"shadow_{k}.safetensors"
+    sx = get_model_file_suffix(tc)
+    mp = cd / f"shadow_{k}{sx}"
     ip = cd / f"shadow_{k}_split.npz"
     if mp.is_file() and ip.is_file():
         with np.load(ip, allow_pickle=False) as z:
@@ -136,7 +141,7 @@ def train_or_load_shadow_model(
         if not np.isin(np.concatenate(list(sp.values())), rf).all():
             raise ValueError(f"cached split {ip} contains rows outside the reference pool")
         log_structured_event(lg, "shadow_loaded_from_cache", seed=s, shadow=k, path=str(mp))
-        return load_fraud_mlp_safetensors(tc, mp), sp, False
+        return load_target_model(tc, mp), sp, False
     sd = derive_shadow_seed(s, k)
     y = df["Class"].to_numpy()
     sp = build_shadow_split(
@@ -145,12 +150,12 @@ def train_or_load_shadow_model(
     tl, el, _ = make_torch_dataloaders(df, sp, bs=int(sc.get("batch_size", 256)), seed=sd)
     rc = {**tc, "output_dir": None}
     if normalise_target_epsilon(e) is None:
-        o = train_nonprivate_mlp(rc, (tl, el), sd)
+        o = train_nonprivate_model(rc, (tl, el), sd)
     else:
         o = train_dp_mlp(rc, (tl, el), sd, float(e))
     cd.mkdir(parents=True, exist_ok=True)
-    tm, ti = cd / f"tmp_{k}.safetensors", cd / f"tmp_{k}.npz"
-    save_model_state_safetensors(o.model, tm)
+    tm, ti = cd / f"tmp_{k}{sx}", cd / f"tmp_{k}.npz"
+    save_target_model(o.model, tm)
     np.savez(ti, **sp)
     tm.replace(mp)
     ti.replace(ip)

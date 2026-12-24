@@ -1,0 +1,15 @@
+\begin{table}[t]
+\centering
+\caption{Utility against RMIA leakage by model family. Mean $\pm$ std over 5 seed(s).}
+\label{tab:family}
+\begin{tabular}{lcccc}
+\toprule
+Target & AUPRC & Recall@1\%FPR & Fraud AUC & Fraud TPR@1\%FPR (\%) \\
+\midrule
+MLP plain & 0.744 $\pm$ 0.064 & 0.844 $\pm$ 0.027 & 0.702 $\pm$ 0.014 & 10.090 $\pm$ 9.349 \\
+MLP regularised & 0.741 $\pm$ 0.045 & 0.886 $\pm$ 0.038 & 0.578 $\pm$ 0.053 & 4.144 $\pm$ 5.754 \\
+XGBoost deep & 0.824 $\pm$ 0.041 & 0.878 $\pm$ 0.030 & 0.774 $\pm$ 0.014 & 4.685 $\pm$ 10.475 \\
+XGBoost tuned & 0.835 $\pm$ 0.033 & 0.883 $\pm$ 0.032 & 0.784 $\pm$ 0.015 & 9.550 $\pm$ 13.080 \\
+\bottomrule
+\end{tabular}
+\end{table}

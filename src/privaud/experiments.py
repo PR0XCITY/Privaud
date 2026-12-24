@@ -36,8 +36,8 @@ from privaud.data import (
 from privaud.dp import format_epsilon_label, train_dp_mlp
 from privaud.logs import get_structured_logger, log_structured_event
 from privaud.metrics import aggregate_over_seeds, compute_utility_metrics
-from privaud.models import load_fraud_mlp_safetensors
-from privaud.train import predict_mlp_probabilities, train_nonprivate_mlp
+from privaud.train import predict_mlp_probabilities
+from privaud.xgb_model import get_model_file_suffix, load_target_model, train_nonprivate_model
 
 lg = get_structured_logger("privaud.experiments")
 
@@ -153,12 +153,14 @@ def load_grid_config(p: Path, root: Path, quick: bool = False) -> dict[str, Any]
     cf["findings_path"] = root / cf["findings_path"]
     cf["baselines"] = load_yaml_config(root / cf["baselines_config"])
     cf["dp"] = load_yaml_config(root / cf["dp_config"])
+    cf["xgb"] = load_yaml_config(root / cf["xgb_config"])
     cf["attack_settings"] = load_yaml_config(root / cf["attacks_config"])
     cf["attack_settings"]["references"]["num_references"] = int(cf["num_references"])
     cf["splits"] = load_data_config(cf["data_config"])["splits"]
     cf["data_path"] = root / load_data_config(cf["data_config"])["path"]
     cf["baselines"]["output_dir"] = str(root / cf["baselines"]["output_dir"])
     cf["dp"]["output_dir"] = str(root / cf["dp"]["output_dir"])
+    cf["xgb"]["output_dir"] = str(root / cf["xgb"]["output_dir"])
     cf["reference_dir"] = root / cf["attack_settings"]["shadow_cache_dir"]
     return cf
 
@@ -171,7 +173,7 @@ def expand_grid_targets(cf: dict[str, Any]) -> list[dict[str, Any]]:
     ts = []
     for n in cf["targets"]:
         if n != "dp":
-            b = cf["baselines"]
+            b = cf["xgb"] if n in cf["xgb"]["variants"] else cf["baselines"]
             ts.append(
                 {
                     "target": n,
@@ -247,13 +249,18 @@ def list_pending_grid_jobs(cf: dict[str, Any]) -> list[tuple[int, dict[str, Any]
     return js
 
 
+def build_target_model_path(t: dict[str, Any], s: int) -> Path:
+    r = t["recipe"]
+    return Path(t["output_dir"]) / r["name"] / f"seed_{s}{get_model_file_suffix(r)}"
+
+
 def load_or_train_grid_target(t: dict[str, Any], ld: tuple[Any, dict[str, Any]], s: int) -> Any:
-    p = Path(t["output_dir"]) / t["recipe"]["name"] / f"seed_{s}.safetensors"
+    p = build_target_model_path(t, s)
     if p.is_file():
-        return load_fraud_mlp_safetensors(t["recipe"], p)
+        return load_target_model(t["recipe"], p)
     rc = {**t["recipe"], "output_dir": t["output_dir"]}
     if t["epsilon"] is None:
-        return train_nonprivate_mlp(rc, ld, s).model
+        return train_nonprivate_model(rc, ld, s).model
     return train_dp_mlp(rc, ld, s, t["epsilon"]).model
 
 

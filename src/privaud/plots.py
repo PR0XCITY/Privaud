@@ -32,7 +32,12 @@ ATTACK_LABELS = {
     "lira": "LiRA",
     "rmia": "RMIA",
 }
-TARGET_LABELS = {"mlp_plain": "MLP plain", "mlp_regularised": "MLP regularised"}
+TARGET_LABELS = {
+    "mlp_plain": "MLP plain",
+    "mlp_regularised": "MLP regularised",
+    "xgb_target": "XGBoost tuned",
+    "xgb_deep": "XGBoost deep",
+}
 
 
 def apply_ieee_figure_style() -> None:

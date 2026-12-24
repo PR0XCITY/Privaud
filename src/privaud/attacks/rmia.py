@@ -47,6 +47,7 @@ def collect_rmia_signals(
     df: pd.DataFrame,
     splits: dict[str, np.ndarray],
     references: ReferenceModelSet,
+    scaler_rows: np.ndarray | None = None,
 ) -> RmiaSignals:
     zx = np.concatenate(
         [
@@ -55,7 +56,7 @@ def collect_rmia_signals(
         ]
     )
     po = df.iloc[references.population]
-    sc = build_feature_scaler(df.iloc[splits["members"]])
+    sc = build_feature_scaler(df.iloc[splits["members"] if scaler_rows is None else scaler_rows])
     zz = compute_true_label_logit(
         target_model,
         torch.from_numpy(sc.transform_features(po)),
@@ -83,9 +84,12 @@ def run_rmia_attack(
     references: ReferenceModelSet,
     offline_a: float,
     gamma: float,
+    scaler_rows: np.ndarray | None = None,
 ) -> AttackOutput:
     if len(references.population) == 0:
         raise ValueError("RMIA needs references built with population_size > 0")
     im, y = stack_member_nonmember_labels(members, nonmembers)
-    sg = collect_rmia_signals(target_model, members, nonmembers, df, splits, references)
+    sg = collect_rmia_signals(
+        target_model, members, nonmembers, df, splits, references, scaler_rows
+    )
     return AttackOutput(scores=compute_offline_rmia_scores(sg, offline_a, gamma), is_member=im, y=y)

@@ -31,6 +31,13 @@ CLASS_COLUMNS = {
     "fraud_tpr_at_1pct_fpr": ("Fraud TPR@1\\%FPR (\\%)", 100),
     "normal_tpr_at_1pct_fpr": ("Normal TPR@1\\%FPR (\\%)", 100),
 }
+FAMILY_COLUMNS = {
+    "utility_auprc": ("AUPRC", 1),
+    "utility_fraud_recall_at_1pct_fpr": ("Recall@1\\%FPR", 1),
+    "fraud_auc": ("Fraud AUC", 1),
+    "fraud_tpr_at_1pct_fpr": ("Fraud TPR@1\\%FPR (\\%)", 100),
+}
+FAMILY_TARGETS = ("mlp_plain", "mlp_regularised", "xgb_target", "xgb_deep")
 SUMMARY_KEYS = (*UTILITY_COLUMNS, *ATTACK_COLUMNS, *CLASS_COLUMNS)
 
 lg = get_structured_logger("privaud.tables")
@@ -122,6 +129,17 @@ def main() -> None:
     for n, (c, k, h, s) in ts.items():
         lb = "tab:" + n.removeprefix("table_").replace("_", "-")
         (od / f"{n}.tex").write_text(build_latex_table(g, c, k, h, lb, s), encoding="utf-8")
+    (od / "table_family.tex").write_text(
+        build_latex_table(
+            g[g["target"].isin(FAMILY_TARGETS)],
+            FAMILY_COLUMNS,
+            ["rmia"],
+            "Utility against RMIA leakage by model family.",
+            "tab:family",
+            False,
+        ),
+        encoding="utf-8",
+    )
     build_grid_summary(g, at).to_csv(od.parent / "grid_summary.csv", index=False)
     log_structured_event(lg, "tables_written", output_dir=str(od), files=sorted(ts))
 
