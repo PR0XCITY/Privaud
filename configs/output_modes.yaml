@@ -1,0 +1,28 @@
+targets: [mlp_plain, xgb_target, dp_eps_10, xgb_deep]
+seeds: [0, 1, 2, 3, 4]
+rounding_decimals: 2
+decision_threshold: 0.5
+label_only:
+  perturbations: 100
+  sigmas: [0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 4.0]
+  tuning_models: 2
+  tuning_perturbations: 50
+  tuning_rows_per_class: 2000
+  batch_rows: 400000
+workers: 5
+rows_csv: results/raw/output_modes.csv
+scores_dir: results/raw/output_mode_scores
+summary_dir: results/summary
+quick:
+  seeds: [0]
+  label_only:
+    perturbations: 10
+    sigmas: [0.2, 1.0]
+    tuning_models: 1
+    tuning_perturbations: 10
+    tuning_rows_per_class: 500
+    batch_rows: 400000
+  workers: 3
+  rows_csv: results/raw/output_modes_quick.csv
+  scores_dir: results/raw/output_mode_scores_quick
+  summary_dir: results/quick
