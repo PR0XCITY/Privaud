@@ -36,6 +36,8 @@ lg = get_structured_logger("privaud.output_modes")
 
 METRICS = ("auc", "tpr_at_0.1pct_fpr", "tpr_at_1pct_fpr")
 SUBSETS = ("overall", "fraud", "normal")
+TARGET_ORDER = ("mlp_plain", "xgb_target", "xgb_deep", "dp_eps_10")
+OUTPUT_ORDER = ("full", "rounded", "label_only")
 
 
 def load_output_modes_config(p: Path, root: Path, quick: bool = False) -> dict[str, Any]:
@@ -220,4 +222,7 @@ def summarise_output_modes(d: pd.DataFrame) -> pd.DataFrame:
     o["sigma_median"] = g["sigma"].median()
     k = "decisions_changed_if_client_thresholds_rounded"
     o[f"{k}_mean"] = g[k].mean()
-    return o.reset_index()
+    o = o.reset_index()
+    r = {v: i for ks in (TARGET_ORDER, OUTPUT_ORDER, ("rmia", "lira")) for i, v in enumerate(ks)}
+    k = pd.DataFrame({c: o[c].map(r).fillna(9) for c in ("target", "output", "attack")})
+    return o.loc[k.sort_values(["target", "output", "attack"]).index].reset_index(drop=True)

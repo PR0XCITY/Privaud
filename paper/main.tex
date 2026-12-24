@@ -1,0 +1,142 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../results/summary/figures/}}
+
+\begin{document}
+
+\title{Who Leaks? Per-Class and Worst-Case Membership Inference on Fraud Detection Models under DP-SGD}
+\author{\IEEEauthorblockN{Abhyudai Srivastava}}
+\maketitle
+
+\begin{abstract}
+Fraud detection models are trained on sensitive transactions in which the class of interest is very rare. We measure how much such models reveal about their training records on the ULB credit card dataset, separately for fraud and normal records, and what differentially private training costs. Over all records, membership inference looks close to random. On fraud records alone, the RMIA attack reaches an AUC of 0.702 against a plain neural network and 0.784 against tuned XGBoost, while normal records stay at 0.50. Leakage is concentrated: for the most vulnerable fraud records, chosen on separate seeds, the AUC is 0.960 without privacy and 0.512 at $\varepsilon=10$. DP-SGD at $\varepsilon=10$ removes the leakage our attacks can detect and lowers AUPRC from 0.736 to 0.668. A one-run audit gives a mean lower bound of 2.12 on the privacy loss without DP. One uncorrected bound at $\varepsilon=1$ passed the promise, and a re-test with 40 new models did not reproduce it. Returning rounded probabilities barely weakens the attack on the neural network, and returning labels only weakens it but does not remove it.
+\end{abstract}
+
+\section{Introduction}
+Banks train fraud detectors on real customer transactions. A membership inference attack asks whether a given record was in the training data \cite{TODO}. A positive answer can reveal that a person is a customer of a bank or was part of a fraud case. Fraud is rare, so a leak that affects only fraud records is hidden when results are averaged over all records.
+
+This paper makes the following contributions:
+\begin{itemize}
+\item We measure membership leakage per class for neural networks and XGBoost with four attacks and five seeds, and show that fraud records leak while we detect no leakage on normal records.
+\item We score the vulnerability of individual records over 45 models and test the most vulnerable ones on seeds that were not used to choose them.
+\item We measure what DP-SGD costs in fraud detection over six privacy levels, and audit the trained models with a one-run lower bound on $\varepsilon$.
+\item We test two defences that need no retraining, rounded probabilities and label-only output, and find that neither replaces private training.
+\end{itemize}
+
+\section{Background and Related Work}
+\textbf{Membership inference.} Shadow model attacks train models on similar data to learn how members differ from non-members \cite{TODO}. LiRA compares the confidence on a record with a Gaussian fitted to models that did not train on it \cite{TODO}. RMIA compares the likelihood ratio of a record with that of population records \cite{TODO}. Label-only attacks use only the predicted class, for example by measuring how stable it is under noise \cite{TODO}.
+
+\textbf{Differential privacy.} A training algorithm is $(\varepsilon,\delta)$-differentially private if adding or removing one record changes the probability of any outcome by at most a factor $e^{\varepsilon}$, up to an additive $\delta$ \cite{TODO}. DP-SGD reaches this by clipping per-example gradients and adding Gaussian noise \cite{TODO}. Audits test such claims by measuring a lower bound on $\varepsilon$. One-run auditing includes many canaries at random in a single training run \cite{TODO}.
+
+\section{Methodology}
+\subsection{Data and Models}
+We use the ULB dataset \cite{TODO} with 284{,}807 transactions, of which 492 are fraud. For each seed we split it, stratified by class, into a target pool and a reference pool of equal size. Half of the target pool is reserved for members, with 10\% of that half held out for validation. The rest are non-members. This gives 64{,}080 members (111 fraud) and 71{,}202 non-members (123 fraud) per seed. Scalers are fitted on the training split of each model.
+
+The neural networks have hidden layers of 64 and 32 units and class-weighted loss. The regularised variant adds dropout, weight decay and early stopping. DP models use DP-SGD with $\delta=10^{-6}$, clipping norm 2, batch size 1024 and 20 epochs, at $\varepsilon\in\{10,5,2,1,0.5\}$, plus the same recipe without clipping or noise ($\varepsilon=\infty$). We use no oversampling. We add two XGBoost models: \emph{tuned}, with depth, number of trees and learning rate chosen by validation AUPRC (depth 6, 1000 trees, rate 0.05), and \emph{deep}, with depth 12, 1000 trees and no early stopping.
+
+\subsection{Attacks and Metrics}
+We run a loss threshold, a shadow model attack, offline LiRA and offline RMIA. For every target we train eight reference models of the same family and privacy level on the reference pool, which shares no record with the target pool. RMIA ranks each record against 10{,}000 held-out population records. We report AUC and TPR at 0.1\% FPR over all records, and AUC and TPR at 1\% FPR per class. Values are means and standard deviations over five seeds unless stated. Seeds re-split one dataset, so $p$-values are approximate. We adjust them with the Holm method over ten targets.
+
+\subsection{Worst-Case Records}
+The vulnerability of a record is its mean RMIA score in runs that trained on it minus its mean score in runs that did not. We treat the target and all eight reference models of a seed as runs, which gives 45 runs, and score each run against the models that did not train on the record. Intervals bootstrap the runs. Outlierness is the distance to the tenth nearest member of the same class plus $\log(1+\text{Amount})$. To avoid selection bias we choose the 1\% most vulnerable records on seeds 0 to 2 and attack them on seeds 3 and 4.
+
+\subsection{Privacy Audit}
+We follow one-run auditing \cite{TODO}. We take 1000 canaries from the target pool, including all 234 fraud records outside the validation split, and add each to the training set with probability 0.5. RMIA guesses ``in'' for the top $k_+$ scores and ``out'' for the bottom $k_-$. If $c$ of $r$ guesses are correct, the lower bound is the largest $\varepsilon$ with
+\begin{equation}
+\Pr\!\left[\mathrm{Bin}\!\left(r,\tfrac{e^{\varepsilon}}{1+e^{\varepsilon}}\right)\ge c\right]\le 0.05 .
+\end{equation}
+We report the largest bound over a grid of up to 48 settings of $(k_+,k_-)$. This is a multiple comparison, so we also give a bound with a Bonferroni correction. The test ignores $\delta$.
+
+\subsection{Output Hardening}
+The attacker sees the full probability, the probability rounded to two decimals, or the label only. For rounded output the reference models are rounded too. The label-only attack adds Gaussian noise to the scaled features 100 times and uses the share of copies that keep the true label. The noise level is tuned on reference models.
+
+\section{Results}
+\subsection{Leakage per Class and Cost of Privacy}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_per_class_auc}
+\caption{RMIA AUC per class for the DP recipe. Bars show one standard deviation over five seeds.}
+\label{fig:class}
+\end{figure}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_privacy_utility}
+\caption{Fraud detection and overall leakage against $\varepsilon$.}
+\label{fig:utility}
+\end{figure}
+Without DP, fraud records leak and we detect no leakage on normal records (Fig.~\ref{fig:class}). The gap in RMIA AUC is significant for the plain MLP, both XGBoost models and the DP recipe at $\varepsilon=\infty$. It is not significant for the regularised MLP or at any finite $\varepsilon$. The gap in TPR at 1\% FPR is not significant for any target. Each seed has only 123 fraud non-members, so that metric is very noisy.
+
+Over all records RMIA reaches a TPR of 0.133\% at 0.1\% FPR without DP, close to random. AUPRC falls from $0.736\pm0.065$ to $0.668\pm0.061$ at $\varepsilon=10$, $0.595\pm0.038$ at $\varepsilon=1$ and $0.300\pm0.168$ at $\varepsilon=0.5$ (Fig.~\ref{fig:utility}).
+
+\subsection{Worst-Case Records}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_vulnerability_outlierness}
+\caption{Vulnerability against outlierness at $\varepsilon=\infty$.}
+\label{fig:outlier}
+\end{figure}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_worst_case_leakage}
+\caption{TPR at 0.1\% FPR for the most vulnerable 1\% and for all records, on two unseen seeds.}
+\label{fig:worst}
+\end{figure}
+The 20 most vulnerable records at $\varepsilon=\infty$ are all fraud. Of the 2848 records selected on seeds 0 to 2, 71 are fraud. On the unseen seeds, RMIA reaches an AUC of $0.960\pm0.004$ on these 71 records without DP. On the fraud records selected in the same way at $\varepsilon=10$ it reaches $0.512\pm0.010$. For all fraud records in the same test the AUC is $0.649\pm0.028$ without DP.
+
+On the full selected 1\%, LiRA reaches a TPR of 0.27\% at 0.1\% FPR against 0.10\% for all records (Fig.~\ref{fig:worst}). RMIA drops to zero on the same measure. This is a tie effect: its score is a rank, and on average 16.5 non-member observations share the top score with members, more than the false positive budget allows.
+
+Outlierness explains little of the vulnerability. The Spearman correlation is 0.014 over all records, 0.013 for normal records and $-0.152$ for fraud (Fig.~\ref{fig:outlier}).
+
+\subsection{Model Family}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_model_family}
+\caption{RMIA leakage by model family, without DP.}
+\label{fig:family}
+\end{figure}
+Tuned XGBoost has the highest AUPRC, $0.835\pm0.033$ against $0.744\pm0.064$ for the plain MLP, and the highest fraud AUC for RMIA, $0.784\pm0.015$ against $0.702\pm0.014$ (Fig.~\ref{fig:family}). Deep XGBoost is close behind on both. LiRA is stronger than RMIA on tuned XGBoost, with a fraud AUC of $0.812\pm0.035$ and a fraud TPR of $27.6\%\pm4.1\%$ at 1\% FPR. The regularised MLP leaks least, at $0.578\pm0.053$, with an AUPRC of $0.741\pm0.045$.
+
+\subsection{Privacy Audit}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_privacy_audit}
+\caption{Measured lower bound on $\varepsilon$ against the promised value, one point per seed, without correction for multiple settings.}
+\label{fig:audit}
+\end{figure}
+Without DP the mean lower bound is $2.12\pm0.48$ (Fig.~\ref{fig:audit}). At $\varepsilon=10$ it is $0.29\pm0.18$, and after correction it is 0 in every seed.
+
+In one run at $\varepsilon=1$ the uncorrected bound was 1.052, above the promise, from 10 correct guesses out of 10. The corrected bound for that run is 0.013. We repeated the test at $\varepsilon=1$ with 40 new models, new canary draws and guess settings fixed before training. The same setting gave 207 correct guesses out of 400 and a pooled lower bound of 0. The first value is therefore consistent with chance over many settings. No corrected bound exceeds the promised $\varepsilon$.
+
+\subsection{Output Hardening}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_output_modes}
+\caption{TPR at 1\% FPR on fraud records by API output.}
+\label{fig:output}
+\end{figure}
+Rounding moves the RMIA fraud AUC of the plain MLP from 0.702 to 0.688, and LiRA rises from 0.607 to 0.633. On tuned XGBoost rounding helps more, from 0.784 to 0.724 for RMIA and from 0.812 to 0.653 for LiRA. With labels only, the AUC is $0.599\pm0.022$ for the MLP and $0.552\pm0.011$ for tuned XGBoost. Label-only scores take few values and tie often, so the zero TPR in Fig.~\ref{fig:output} understates this attack. The utility cost is zero for the bank, which decides on the unrounded score before it returns anything.
+
+\section{Discussion}
+Averages hide the risk. Overall attack success is close to random for every model in this study, while the attack separates the most exposed fraud records almost perfectly without DP. Leakage should be reported per class and for the worst records.
+
+The model with the best detection also leaked the most. Regularisation reduced leakage at almost no cost in AUPRC here, but it gives no guarantee. Hiding output detail is free for the bank, but part of the leak remains and a stronger attack may recover more. DP-SGD at $\varepsilon=10$ removed the leakage we could detect at a cost of 0.068 AUPRC.
+
+\textbf{Limitations.} We use one dataset, and seeds re-split the same records. The held-out worst-case test uses two seeds. Fraud metrics at low FPR are noisy. The feature scaler is fitted without noise, so the $\varepsilon$ guarantee covers the training of the weights but not the scaler. Audit bounds are lower bounds: a value of zero means that this attack found nothing, not that nothing leaks. The audit re-test was added after the first result was seen.
+
+\section{Conclusion}
+Fraud detection models can leak membership of their most sensitive records, and overall averages do not show it. The leak appears in neural networks and in XGBoost, is concentrated in a small set of fraud records, and survives output rounding. Private training removed the leakage we could detect, at a measurable cost in fraud detection.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\appendices
+\section{Additional Tables}
+\input{../results/summary/tables/table_utility}
+\input{../results/summary/tables/table_family}
+\input{../results/summary/tables/table_attacks}
+\input{../results/summary/tables/table_per_class}
+
+\end{document}
