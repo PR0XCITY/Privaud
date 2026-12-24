@@ -35,6 +35,10 @@ def compute_true_label_confidence(model: nn.Module, x: torch.Tensor, y: torch.Te
     return np.where(t, p, 1.0 - p)
 
 
+def convert_logit_to_probability(z: np.ndarray) -> np.ndarray:
+    return torch.sigmoid(torch.from_numpy(np.asarray(z, dtype=np.float64))).numpy()
+
+
 def compute_scaled_logit_score(p: np.ndarray, e: float = EPS) -> np.ndarray:
     q = np.clip(np.asarray(p, dtype=np.float64), e, 1.0 - e)
     return np.log(q) - np.log1p(-q)

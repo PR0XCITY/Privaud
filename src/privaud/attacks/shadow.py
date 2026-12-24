@@ -1,5 +1,6 @@
 import hashlib
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -16,9 +17,11 @@ from torch import nn
 from privaud.attacks.scores import (
     AttackOutput,
     compute_fraud_logit,
+    compute_true_label_logit,
     stack_member_nonmember_labels,
 )
 from privaud.data import build_feature_scaler, make_torch_dataloaders
+from privaud.dp import format_epsilon_label, train_dp_mlp
 from privaud.logs import get_structured_logger, log_structured_event
 from privaud.models import load_fraud_mlp_safetensors, save_model_state_safetensors
 from privaud.train import train_nonprivate_mlp
@@ -26,6 +29,15 @@ from privaud.train import train_nonprivate_mlp
 lg = get_structured_logger("privaud.attacks.shadow")
 
 CACHE_VERSION = 1
+
+
+@dataclass(frozen=True)
+class ReferenceModelSet:
+    models: list[nn.Module]
+    splits: list[dict[str, np.ndarray]]
+    population: np.ndarray
+    cache_dir: Path
+    trained: int
 
 
 @dataclass
@@ -36,7 +48,22 @@ class FittedShadowAttack:
     loaded_shadows: int
 
 
-def compute_shadow_config_hash(tc: dict[str, Any], sc: dict[str, Any]) -> str:
+def build_shared_reference_config(ac: dict[str, Any], bs: int) -> dict[str, Any]:
+    return {
+        **ac["shadow"],
+        "num_shadows": int(ac["references"]["num_references"]),
+        "population_size": int(ac["references"]["population_size"]),
+        "batch_size": bs,
+    }
+
+
+def normalise_target_epsilon(e: float | None) -> float | None:
+    return None if e is None or math.isinf(e) else float(e)
+
+
+def compute_shadow_config_hash(
+    tc: dict[str, Any], sc: dict[str, Any], e: float | None = None
+) -> str:
     k = {
         "v": CACHE_VERSION,
         "target": {a: b for a, b in tc.items() if a not in ("output_dir",)},
@@ -46,6 +73,10 @@ def compute_shadow_config_hash(tc: dict[str, Any], sc: dict[str, Any]) -> str:
             "batch_size": sc.get("batch_size", 256),
         },
     }
+    if int(sc.get("population_size", 0)):
+        k["population_size"] = int(sc["population_size"])
+    if normalise_target_epsilon(e) is not None:
+        k["target_epsilon"] = normalise_target_epsilon(e)
     return hashlib.sha256(json.dumps(k, sort_keys=True).encode()).hexdigest()[:12]
 
 
@@ -68,6 +99,21 @@ def build_shadow_split(
     }
 
 
+def assert_reference_pool_is_disjoint_from_target(splits: dict[str, np.ndarray]) -> None:
+    for n in ("members", "validation", "nonmembers"):
+        if np.intersect1d(splits["reference"], splits[n]).size:
+            raise ValueError(f"reference pool overlaps target {n}")
+
+
+def hold_out_population_rows(
+    rf: np.ndarray, y: np.ndarray, n: int, s: int
+) -> tuple[np.ndarray, np.ndarray]:
+    if n == 0:
+        return rf, np.array([], dtype=np.int64)
+    a, b = train_test_split(rf, test_size=n, stratify=y[rf], random_state=s)
+    return np.sort(a), np.sort(b)
+
+
 def derive_shadow_seed(s: int, k: int) -> int:
     return 1000 * (s + 1) + k
 
@@ -80,12 +126,15 @@ def train_or_load_shadow_model(
     s: int,
     k: int,
     cd: Path,
+    e: float | None = None,
 ) -> tuple[nn.Module, dict[str, np.ndarray], bool]:
     mp = cd / f"shadow_{k}.safetensors"
     ip = cd / f"shadow_{k}_split.npz"
     if mp.is_file() and ip.is_file():
         with np.load(ip, allow_pickle=False) as z:
             sp = {a: z[a] for a in z.files}
+        if not np.isin(np.concatenate(list(sp.values())), rf).all():
+            raise ValueError(f"cached split {ip} contains rows outside the reference pool")
         log_structured_event(lg, "shadow_loaded_from_cache", seed=s, shadow=k, path=str(mp))
         return load_fraud_mlp_safetensors(tc, mp), sp, False
     sd = derive_shadow_seed(s, k)
@@ -94,12 +143,63 @@ def train_or_load_shadow_model(
         rf, y, sd, float(sc.get("in_fraction", 0.5)), float(sc.get("validation_fraction", 0.1))
     )
     tl, el, _ = make_torch_dataloaders(df, sp, bs=int(sc.get("batch_size", 256)), seed=sd)
-    o = train_nonprivate_mlp({**tc, "output_dir": None}, (tl, el), sd)
+    rc = {**tc, "output_dir": None}
+    if normalise_target_epsilon(e) is None:
+        o = train_nonprivate_mlp(rc, (tl, el), sd)
+    else:
+        o = train_dp_mlp(rc, (tl, el), sd, float(e))
     cd.mkdir(parents=True, exist_ok=True)
     save_model_state_safetensors(o.model, mp)
     np.savez(ip, **sp)
     log_structured_event(lg, "shadow_trained", seed=s, shadow=k, shadow_seed=sd, path=str(mp))
     return o.model, sp, True
+
+
+def train_or_load_reference_models(
+    tc: dict[str, Any],
+    sc: dict[str, Any],
+    df: pd.DataFrame,
+    splits: dict[str, np.ndarray],
+    seed: int,
+    cache_root: Path | str = Path("results/models/shadow"),
+    target_epsilon: float | None = None,
+) -> ReferenceModelSet:
+    assert_reference_pool_is_disjoint_from_target(splits)
+    h = compute_shadow_config_hash(tc, sc, target_epsilon)
+    cd = Path(cache_root) / f"{tc.get('name', 'target')}_{h}" / f"seed_{seed}"
+    rf, po = hold_out_population_rows(
+        splits["reference"], df["Class"].to_numpy(), int(sc.get("population_size", 0)), seed
+    )
+    ms, ss, nt = [], [], 0
+    for k in range(int(sc.get("num_shadows", 4))):
+        m, sp, tr = train_or_load_shadow_model(tc, sc, df, rf, seed, k, cd, target_epsilon)
+        ms.append(m)
+        ss.append(sp)
+        nt += int(tr)
+    log_structured_event(
+        lg,
+        "reference_models_ready",
+        seed=seed,
+        epsilon=format_epsilon_label(math.inf if target_epsilon is None else target_epsilon),
+        models=len(ms),
+        trained=nt,
+        population=len(po),
+    )
+    return ReferenceModelSet(models=ms, splits=ss, population=po, cache_dir=cd, trained=nt)
+
+
+def compute_reference_true_label_logits(
+    rs: ReferenceModelSet, df: pd.DataFrame, ix: np.ndarray
+) -> np.ndarray:
+    d = df.iloc[ix]
+    y = torch.from_numpy(d["Class"].to_numpy(copy=True))
+    zs = []
+    for m, sp in zip(rs.models, rs.splits, strict=True):
+        if np.isin(ix, sp["members"]).any():
+            raise ValueError("queried rows include training rows of a reference model")
+        sc = build_feature_scaler(df.iloc[sp["members"]])
+        zs.append(compute_true_label_logit(m, torch.from_numpy(sc.transform_features(d)), y))
+    return np.stack(zs)
 
 
 def compute_shadow_in_out_features(
@@ -128,15 +228,11 @@ def fit_shadow_attack(
     splits: dict[str, np.ndarray],
     seed: int,
     cache_root: Path | str = Path("results/models/shadow"),
+    target_epsilon: float | None = None,
 ) -> FittedShadowAttack:
-    h = compute_shadow_config_hash(tc, sc)
-    cd = Path(cache_root) / f"{tc.get('name', 'target')}_{h}" / f"seed_{seed}"
+    rs = train_or_load_reference_models(tc, sc, df, splits, seed, cache_root, target_epsilon)
     fs, ms, ys = [], [], []
-    nt = 0
-    K = int(sc.get("num_shadows", 4))
-    for k in range(K):
-        m, sp, tr = train_or_load_shadow_model(tc, sc, df, splits["reference"], seed, k, cd)
-        nt += int(tr)
+    for m, sp in zip(rs.models, rs.splits, strict=True):
         f, im, y = compute_shadow_in_out_features(m, df, sp)
         fs.append(f)
         ms.append(im)
@@ -167,7 +263,10 @@ def fit_shadow_attack(
             members=int(M[w].sum()),
         )
     return FittedShadowAttack(
-        classifiers=cl, cache_dir=cd, trained_shadows=nt, loaded_shadows=K - nt
+        classifiers=cl,
+        cache_dir=rs.cache_dir,
+        trained_shadows=rs.trained,
+        loaded_shadows=len(rs.models) - rs.trained,
     )
 
 

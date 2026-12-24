@@ -12,6 +12,14 @@ shadow:
   max_attack_rows_per_class: 50000
   attack_hidden: [32]
   attack_max_iter: 300
+references:
+  num_references: 8
+  population_size: 10000
+lira:
+  variance: global
+rmia:
+  offline_a: 0.3
+  gamma: 1.0
 quick:
   seeds: [0]
   num_shadows: 2
