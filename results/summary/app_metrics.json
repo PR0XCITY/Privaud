@@ -1,0 +1,42 @@
+{
+  "cold_start_seconds": {
+    "server_healthy": {
+      "n": 5,
+      "median": 3.11,
+      "min": 2.09,
+      "max": 3.13
+    },
+    "new_process_to_first_render": {
+      "n": 5,
+      "median": 4.34,
+      "min": 4.13,
+      "max": 4.89
+    }
+  },
+  "interaction_latency_ms": {
+    "change_record": {
+      "n": 100,
+      "median": 58.5,
+      "p95": 69.2,
+      "max": 73.3
+    },
+    "change_epsilon": {
+      "n": 100,
+      "median": 58.6,
+      "p95": 71.3,
+      "max": 183.0
+    },
+    "reveal_answer": {
+      "n": 100,
+      "median": 58.7,
+      "p95": 69.0,
+      "max": 73.6
+    }
+  },
+  "environment": {
+    "python": "3.11.18",
+    "streamlit": "1.69.0",
+    "system": "Windows"
+  },
+  "notes": "Local machine. Server-side script time via streamlit AppTest; excludes network and browser drawing. Cold runs use new processes with a warm disk cache."
+}

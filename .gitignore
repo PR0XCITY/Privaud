@@ -22,3 +22,4 @@ results/*
 !app/assets/**/*.safetensors
 ToShow/
 *.pdf
+.streamlit/secrets.toml

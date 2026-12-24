@@ -43,8 +43,9 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "S", "PTH", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
+"app/streamlit_app.py" = ["E402"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "app"]
 addopts = "-ra --strict-markers"
