@@ -1,0 +1,50 @@
+\begin{table*}[t]
+\centering
+\caption{Membership inference on all records. Mean $\pm$ std over 5 seed(s).}
+\label{tab:attacks}
+\begin{tabular}{llccc}
+\toprule
+Target & Attack & AUC & TPR@0.1\%FPR (\%) & Advantage \\
+\midrule
+MLP plain & Loss threshold & 0.499 $\pm$ 0.002 & 0.098 $\pm$ 0.022 & 0.003 $\pm$ 0.001 \\
+ & Shadow & 0.500 $\pm$ 0.001 & 0.093 $\pm$ 0.036 & 0.003 $\pm$ 0.001 \\
+ & LiRA & 0.499 $\pm$ 0.003 & 0.100 $\pm$ 0.015 & 0.003 $\pm$ 0.001 \\
+ & RMIA & 0.501 $\pm$ 0.001 & 0.142 $\pm$ 0.011 & 0.003 $\pm$ 0.001 \\
+\midrule
+MLP regularised & Loss threshold & 0.500 $\pm$ 0.002 & 0.088 $\pm$ 0.011 & 0.003 $\pm$ 0.002 \\
+ & Shadow & 0.499 $\pm$ 0.001 & 0.106 $\pm$ 0.014 & 0.003 $\pm$ 0.002 \\
+ & LiRA & 0.499 $\pm$ 0.003 & 0.105 $\pm$ 0.011 & 0.003 $\pm$ 0.002 \\
+ & RMIA & 0.499 $\pm$ 0.002 & 0.096 $\pm$ 0.011 & 0.002 $\pm$ 0.002 \\
+\midrule
+DP $\varepsilon=\infty$ & Loss threshold & 0.499 $\pm$ 0.001 & 0.101 $\pm$ 0.014 & 0.003 $\pm$ 0.001 \\
+ & Shadow & 0.499 $\pm$ 0.001 & 0.099 $\pm$ 0.012 & 0.003 $\pm$ 0.002 \\
+ & LiRA & 0.499 $\pm$ 0.002 & 0.101 $\pm$ 0.012 & 0.003 $\pm$ 0.001 \\
+ & RMIA & 0.500 $\pm$ 0.001 & 0.133 $\pm$ 0.010 & 0.003 $\pm$ 0.002 \\
+\midrule
+DP $\varepsilon=10$ & Loss threshold & 0.500 $\pm$ 0.002 & 0.086 $\pm$ 0.010 & 0.004 $\pm$ 0.002 \\
+ & Shadow & 0.499 $\pm$ 0.001 & 0.093 $\pm$ 0.010 & 0.003 $\pm$ 0.001 \\
+ & LiRA & 0.500 $\pm$ 0.003 & 0.099 $\pm$ 0.020 & 0.003 $\pm$ 0.003 \\
+ & RMIA & 0.500 $\pm$ 0.002 & 0.094 $\pm$ 0.016 & 0.003 $\pm$ 0.002 \\
+\midrule
+DP $\varepsilon=5$ & Loss threshold & 0.500 $\pm$ 0.002 & 0.085 $\pm$ 0.010 & 0.004 $\pm$ 0.002 \\
+ & Shadow & 0.500 $\pm$ 0.001 & 0.092 $\pm$ 0.016 & 0.003 $\pm$ 0.002 \\
+ & LiRA & 0.500 $\pm$ 0.003 & 0.098 $\pm$ 0.020 & 0.004 $\pm$ 0.003 \\
+ & RMIA & 0.500 $\pm$ 0.002 & 0.094 $\pm$ 0.008 & 0.003 $\pm$ 0.002 \\
+\midrule
+DP $\varepsilon=2$ & Loss threshold & 0.500 $\pm$ 0.002 & 0.087 $\pm$ 0.012 & 0.004 $\pm$ 0.002 \\
+ & Shadow & 0.500 $\pm$ 0.002 & 0.092 $\pm$ 0.008 & 0.003 $\pm$ 0.003 \\
+ & LiRA & 0.500 $\pm$ 0.003 & 0.105 $\pm$ 0.014 & 0.004 $\pm$ 0.003 \\
+ & RMIA & 0.499 $\pm$ 0.003 & 0.084 $\pm$ 0.016 & 0.003 $\pm$ 0.002 \\
+\midrule
+DP $\varepsilon=1$ & Loss threshold & 0.500 $\pm$ 0.003 & 0.085 $\pm$ 0.013 & 0.004 $\pm$ 0.003 \\
+ & Shadow & 0.501 $\pm$ 0.002 & 0.102 $\pm$ 0.010 & 0.004 $\pm$ 0.003 \\
+ & LiRA & 0.500 $\pm$ 0.003 & 0.104 $\pm$ 0.015 & 0.004 $\pm$ 0.003 \\
+ & RMIA & 0.499 $\pm$ 0.003 & 0.094 $\pm$ 0.016 & 0.003 $\pm$ 0.003 \\
+\midrule
+DP $\varepsilon=0.5$ & Loss threshold & 0.500 $\pm$ 0.003 & 0.084 $\pm$ 0.013 & 0.004 $\pm$ 0.004 \\
+ & Shadow & 0.501 $\pm$ 0.002 & 0.094 $\pm$ 0.013 & 0.005 $\pm$ 0.002 \\
+ & LiRA & 0.500 $\pm$ 0.003 & 0.104 $\pm$ 0.013 & 0.003 $\pm$ 0.003 \\
+ & RMIA & 0.500 $\pm$ 0.003 & 0.094 $\pm$ 0.016 & 0.003 $\pm$ 0.003 \\
+\bottomrule
+\end{tabular}
+\end{table*}

@@ -6,6 +6,7 @@ from privaud.logs import get_structured_logger, log_structured_event
 from privaud.plots import (
     plot_attack_comparison,
     plot_low_fpr_roc,
+    plot_per_class_auc,
     plot_per_class_leakage,
     plot_privacy_utility,
 )
@@ -27,6 +28,7 @@ def main() -> None:
     t = cf["roc_target"]
     plot_privacy_utility(g, od)
     plot_per_class_leakage(g, od)
+    plot_per_class_auc(g, od)
     plot_low_fpr_roc(
         cf["scores_dir"], t, sorted(int(s) for s in g.loc[g["target"] == t, "seed"].unique()), od
     )

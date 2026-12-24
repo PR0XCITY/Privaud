@@ -221,3 +221,35 @@ def plot_attack_comparison(g: pd.DataFrame, ts: list[str], od: Path) -> None:
     ax.set_xlabel("Attack AUC (all records)")
     f.legend(loc="outside upper center", ncol=3, columnspacing=1.0, handletextpad=0.3)
     save_figure_png_and_pdf(f, od, "fig_attack_comparison")
+
+
+def plot_per_class_auc(g: pd.DataFrame, od: Path) -> None:
+    apply_single_column_figure_style()
+    es = collect_dp_epsilons(g)
+    x = np.arange(len(es))
+    f, ax = plt.subplots(figsize=(SINGLE_COLUMN_WIDTH, 2.4))
+    for d, c, n, k, h in (
+        (-0.1, FRAUD_COLOR, "fraud", "o", "Fraud records"),
+        (0.1, NORMAL_COLOR, "normal", "s", "Normal records"),
+    ):
+        m, s = summarise_metric_per_epsilon(g, "rmia", f"{n}_auc", es)
+        ax.errorbar(
+            x + d,
+            m,
+            s,
+            color=c,
+            marker=k,
+            linestyle="none",
+            markersize=5,
+            capsize=2,
+            elinewidth=1.0,
+            label=h,
+        )
+    ax.axhline(0.5, color=MUTED_COLOR, linewidth=0.8, linestyle=":", label="Random")
+    ax.set_xticks(x, [format_epsilon_tick(e) for e in es])
+    ax.set_xlim(-0.5, len(es) - 0.5)
+    ax.grid(False, axis="x")
+    ax.set_xlabel("Privacy budget \u03b5 (\u221e = no DP)")
+    ax.set_ylabel("RMIA attack AUC")
+    f.legend(loc="outside upper center", ncol=3, columnspacing=1.0, handletextpad=0.5)
+    save_figure_png_and_pdf(f, od, "fig_per_class_auc")
