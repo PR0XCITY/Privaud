@@ -3,6 +3,7 @@
 torch>=2,<3
 opacus>=1,<2
 scikit-learn>=1,<2
+scipy>=1,<2
 xgboost>=3,<4
 pandas>=2,<4
 numpy>=2,<3

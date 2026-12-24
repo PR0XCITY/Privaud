@@ -1,0 +1,30 @@
+data_config: configs/data.yaml
+baselines_config: configs/baselines.yaml
+dp_config: configs/dp.yaml
+attacks_config: configs/attacks.yaml
+seeds: [0, 1, 2, 3, 4]
+targets: [mlp_plain, mlp_regularised, dp]
+epsilons: [.inf, 10, 5, 2, 1, 0.5]
+attacks: [loss_threshold, shadow, lira, rmia]
+num_references: 8
+workers: 6
+grid_csv: results/raw/grid.csv
+scores_dir: results/raw/scores
+roc_target: mlp_plain
+figures_dir: results/summary/figures
+tables_dir: results/summary/tables
+findings_path: results/summary/findings.md
+findings:
+  attack: rmia
+  random_baseline: 0.001
+  near_random_ratio: 1.5
+  significance: 0.05
+quick:
+  seeds: [0]
+  epsilons: [.inf, 1]
+  num_references: 2
+  grid_csv: results/raw/grid_quick.csv
+  scores_dir: results/raw/scores_quick
+  figures_dir: results/quick/figures
+  tables_dir: results/quick/tables
+  findings_path: results/quick/findings.md

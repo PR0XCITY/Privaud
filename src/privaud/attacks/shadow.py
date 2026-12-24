@@ -149,8 +149,11 @@ def train_or_load_shadow_model(
     else:
         o = train_dp_mlp(rc, (tl, el), sd, float(e))
     cd.mkdir(parents=True, exist_ok=True)
-    save_model_state_safetensors(o.model, mp)
-    np.savez(ip, **sp)
+    tm, ti = cd / f"tmp_{k}.safetensors", cd / f"tmp_{k}.npz"
+    save_model_state_safetensors(o.model, tm)
+    np.savez(ti, **sp)
+    tm.replace(mp)
+    ti.replace(ip)
     log_structured_event(lg, "shadow_trained", seed=s, shadow=k, shadow_seed=sd, path=str(mp))
     return o.model, sp, True
 
