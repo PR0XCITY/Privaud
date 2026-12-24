@@ -4,21 +4,19 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { App, Dashboard } from '../App'
-import { predictFraudScore } from '../lib/predictor'
-import { EPSILONS, recordsSchema, summarySchema, type DemoData } from '../lib/schema'
+import { predictFraudScore, runLiveAttack } from '../lib/predictor'
+import { EPSILONS, findMostExposedFraudMember } from '../lib/schema'
+import { DATA, fakeAttack } from './helpers'
 
 vi.mock('../lib/predictor', function mockPredictor() {
-  return { predictFraudScore: vi.fn() }
+  return { predictFraudScore: vi.fn(), runLiveAttack: vi.fn() }
 })
-
-const DATA: DemoData = {
-  records: recordsSchema.parse(JSON.parse(readFileSync('public/assets/records.json', 'utf8')))
-    .records,
-  summary: summarySchema.parse(JSON.parse(readFileSync('public/assets/summary.json', 'utf8'))),
-}
 
 beforeEach(function resetPredictor() {
   vi.mocked(predictFraudScore).mockResolvedValue({ score: 0.25, milliseconds: 0.1 })
+  vi.mocked(runLiveAttack).mockImplementation(async function answer(e, r) {
+    return fakeAttack(r, e)
+  })
 })
 
 afterEach(function restoreMocks() {
@@ -39,9 +37,11 @@ async function changeInput(k: string, v: string) {
 }
 
 function readGauges() {
-  return screen.getAllByRole('meter').map(function readGaugeValue(g) {
-    return Number(g.getAttribute('aria-valuenow'))
-  })
+  return Array.from(document.querySelectorAll('figure svg[role="meter"]')).map(
+    function readGaugeValue(g) {
+      return Number(g.getAttribute('aria-valuenow'))
+    },
+  )
 }
 
 describe('dashboard', function describeDashboard() {
@@ -65,7 +65,9 @@ describe('dashboard', function describeDashboard() {
     await renderDashboard()
     expect(screen.queryByTestId('answer')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Reveal' }))
-    const r = DATA.records[0]
+    const r = findMostExposedFraudMember(DATA.records)
+    expect(document.querySelector('#record')).toHaveValue(String(r.id))
+    expect(r.fraud && r.member).toBe(true)
     expect(screen.getByTestId('answer')).toHaveTextContent(
       r.member ? 'It was in training.' : 'It was not in training.',
     )
@@ -73,7 +75,7 @@ describe('dashboard', function describeDashboard() {
       r.attack.inf > 0.5 === r.member ? 'right' : 'wrong',
     )
     expect(screen.getByTestId('tally')).toHaveTextContent('of 1')
-    await changeInput('#record', '2')
+    await changeInput('#record', String(r.id === 2 ? 3 : 2))
     expect(screen.queryByTestId('answer')).toBeNull()
   })
 
@@ -81,7 +83,7 @@ describe('dashboard', function describeDashboard() {
     await renderDashboard()
     const s = document.querySelector<HTMLInputElement>('#epsilon')!
     s.removeAttribute('max')
-    await changeInput('#epsilon', '7')
+    await changeInput('#epsilon', '3')
     expect(screen.getByTestId('epsilon')).toHaveTextContent('ε = ∞')
     s.type = 'text'
     await changeInput('#epsilon', '../5')
@@ -124,7 +126,7 @@ describe('app loading', function describeLoading() {
       return new Response(readFileSync(`public${p}`, 'utf8'))
     })
     render(<App />)
-    expect(await screen.findAllByRole('meter')).toHaveLength(2)
+    expect(await screen.findAllByRole('meter')).toHaveLength(3)
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
   })
 })

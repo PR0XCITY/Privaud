@@ -11,7 +11,10 @@ import {
   YAxis,
 } from 'recharts'
 
+import type { ExplainerId } from '../content/explainers'
+import type { ExplainerValues } from '../lib/explain'
 import { formatEpsilonLabel, type Epsilon, type PrivacyLevel, type Summary } from '../lib/schema'
+import { ExplainPanel } from './ExplainPanel'
 import { INK, LINE, MUTE, SIGNAL, TICK, TOOLTIP } from './chart'
 
 type Point = { label: string; value: number; spread: number }
@@ -24,9 +27,12 @@ type PanelProps = {
   digits: number
   selected: string
   chance?: number
+  explainer: ExplainerId
+  values: ExplainerValues
 }
 
-function Panel({ title, points, color, max, digits, selected, chance }: PanelProps) {
+function Panel(q: PanelProps) {
+  const { title, points, color, max, digits, selected, chance, explainer, values } = q
   function formatValue(v: unknown): [string, string] {
     return [Number(v).toFixed(digits), title]
   }
@@ -63,6 +69,7 @@ function Panel({ title, points, color, max, digits, selected, chance }: PanelPro
           </Line>
         </LineChart>
       </ResponsiveContainer>
+      <ExplainPanel id={explainer} values={values} />
     </div>
   )
 }
@@ -76,7 +83,9 @@ function buildLeakPoint(l: PrivacyLevel): Point {
   return { label: formatEpsilonLabel(l.epsilon), value: 100 * t.mean, spread: 100 * t.std }
 }
 
-function TradeoffChart({ summary, epsilon }: { summary: Summary; epsilon: Epsilon }) {
+type Props = { summary: Summary; epsilon: Epsilon; values: ExplainerValues }
+
+function TradeoffChart({ summary, epsilon, values }: Props) {
   const s = formatEpsilonLabel(epsilon)
   return (
     <div className="grid gap-6 sm:grid-cols-2">
@@ -88,6 +97,8 @@ function TradeoffChart({ summary, epsilon }: { summary: Summary; epsilon: Epsilo
         digits={3}
         selected={s}
         chance={0.1}
+        explainer="leakTrend"
+        values={values}
       />
       <Panel
         title="Fraud detection (AUPRC) by ε"
@@ -96,6 +107,8 @@ function TradeoffChart({ summary, epsilon }: { summary: Summary; epsilon: Epsilo
         max={1}
         digits={3}
         selected={s}
+        explainer="detectionTrend"
+        values={values}
       />
     </div>
   )
