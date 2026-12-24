@@ -1,6 +1,7 @@
-import type { ChangeEvent, MouseEvent } from 'react'
+import { useState, type ChangeEvent, type MouseEvent } from 'react'
 
-import { parseRecordId, type DemoRecord } from '../lib/schema'
+import { EXPOSED_COUNT } from '../lib/explain'
+import { parseRecordId, sortByVulnerability, type DemoRecord } from '../lib/schema'
 
 export type Verdicts = Record<number, boolean>
 
@@ -16,6 +17,17 @@ function describeClass(r: DemoRecord): string {
 }
 
 export function RecordPicker({ records, selected, verdicts, onSelect }: Props) {
+  const [x, setX] = useState(false)
+  const s = sortByVulnerability(records)
+  const t = new Set(
+    s.slice(0, EXPOSED_COUNT).map(function takeId(r) {
+      return r.id
+    }),
+  )
+  const v = x ? s : records
+  function toggleExposed() {
+    setX(!x)
+  }
   function selectValidRecord(v: unknown) {
     const n = parseRecordId(v)
     if (n !== null) onSelect(n)
@@ -46,6 +58,7 @@ export function RecordPicker({ records, selected, verdicts, onSelect }: Props) {
           r.fraud ? 'cell-fraud' : 'cell-normal',
           r.id === selected ? 'cell-selected' : '',
           k === undefined ? '' : 'cell-revealed',
+          x && t.has(r.id) ? 'cell-exposed' : '',
         ].join(' ')}
       >
         {k === undefined ? '' : k ? '✓' : '×'}
@@ -54,14 +67,19 @@ export function RecordPicker({ records, selected, verdicts, onSelect }: Props) {
   }
   return (
     <div>
-      <label htmlFor="record" className="text-sm text-mute">
-        Pick a transaction
-      </label>
+      <div className="flex items-center justify-between">
+        <label htmlFor="record" className="text-sm text-mute">
+          Pick a transaction
+        </label>
+        <button type="button" className="plain" aria-pressed={x} onClick={toggleExposed}>
+          Most exposed
+        </button>
+      </div>
       <select id="record" value={selected} onChange={handleListChange} className="picker">
-        {records.map(renderOption)}
+        {v.map(renderOption)}
       </select>
       <div className="cells" aria-hidden="true" onClick={handleCellClick}>
-        {records.map(renderCell)}
+        {v.map(renderCell)}
       </div>
       <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-mute">
         <span>
