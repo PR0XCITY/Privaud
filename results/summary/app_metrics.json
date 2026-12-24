@@ -1,42 +1,59 @@
 {
-  "cold_start_seconds": {
-    "server_healthy": {
+  "build_bytes": {
+    "raw": 16033285,
+    "brotli": 3446633
+  },
+  "first_load_ms": {
+    "first_contentful_paint": {
       "n": 5,
-      "median": 3.11,
-      "min": 2.09,
-      "max": 3.13
+      "median": 145,
+      "p95": 911,
+      "max": 911
     },
-    "new_process_to_first_render": {
+    "first_fraud_score_visible": {
       "n": 5,
-      "median": 4.34,
-      "min": 4.13,
-      "max": 4.89
+      "median": 599,
+      "p95": 685,
+      "max": 685
     }
   },
-  "interaction_latency_ms": {
-    "change_record": {
-      "n": 100,
-      "median": 58.5,
-      "p95": 69.2,
-      "max": 73.3
+  "onnx_model_load_ms": {
+    "first_model_with_wasm_startup": {
+      "n": 5,
+      "median": 333.8,
+      "p95": 357.6,
+      "max": 357.6
     },
-    "change_epsilon": {
-      "n": 100,
-      "median": 58.6,
-      "p95": 71.3,
-      "max": 183.0
+    "later_models": {
+      "n": 15,
+      "median": 8.1,
+      "p95": 12.1,
+      "max": 12.1
+    }
+  },
+  "prediction_latency_ms": {
+    "n": 405,
+    "median": 0.27,
+    "p95": 0.41,
+    "max": 12.55
+  },
+  "lighthouse": {
+    "desktop": {
+      "performance": 89,
+      "best_practices": 100,
+      "largest_contentful_paint_ms": 205,
+      "total_blocking_time_ms": 275
     },
-    "reveal_answer": {
-      "n": 100,
-      "median": 58.7,
-      "p95": 69.0,
-      "max": 73.6
+    "mobile": {
+      "performance": 74,
+      "best_practices": 100,
+      "largest_contentful_paint_ms": 754,
+      "total_blocking_time_ms": 1491
     }
   },
   "environment": {
-    "python": "3.11.18",
-    "streamlit": "1.69.0",
-    "system": "Windows"
+    "browser": "Chrome/159.0.8154.113",
+    "platform": "win32"
   },
-  "notes": "Local machine. Server-side script time via streamlit AppTest; excludes network and browser drawing. Cold runs use new processes with a warm disk cache."
+  "notes": "Local production build served over localhost with the vercel.json headers and brotli. Load times exclude real network latency; Lighthouse simulates its own throttling. Each cold visit uses a new browser context with an empty cache."
 }

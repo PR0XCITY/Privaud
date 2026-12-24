@@ -18,8 +18,6 @@ results/*
 
 *.pt
 *.safetensors
-!app/assets/**/*.pt
-!app/assets/**/*.safetensors
 ToShow/
 *.pdf
-.streamlit/secrets.toml
+node_modules/

@@ -1,0 +1,161 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ground: #10161b;
+  --color-panel: #182027;
+  --color-line: #2b3843;
+  --color-mute: #93a3b0;
+  --color-ink: #e8eef2;
+  --color-signal: #ff7a3d;
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+    scroll-padding-top: 3.5rem;
+  }
+  body {
+    @apply bg-ground font-sans text-ink antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .topbar {
+    @apply sticky top-0 z-10 flex h-12 items-center gap-6 border-b border-line bg-ground px-5 text-sm sm:px-10;
+  }
+  .topbar span {
+    @apply mr-auto text-base;
+  }
+  .topbar a {
+    @apply text-mute transition-colors hover:text-ink;
+  }
+  .section {
+    @apply mx-auto max-w-7xl px-5 py-10 sm:px-10 lg:py-12;
+  }
+  .section + .section {
+    @apply border-t border-line;
+  }
+  .headline {
+    @apply text-3xl leading-tight font-semibold text-balance sm:text-4xl;
+  }
+  .lede {
+    @apply mt-3 text-lg text-pretty text-mute;
+  }
+  .note {
+    @apply text-sm leading-relaxed text-pretty text-mute;
+  }
+  .picker {
+    @apply mt-2 mb-5 block w-full rounded border border-line bg-panel px-3 py-2.5 font-mono text-ink;
+  }
+  .cells {
+    @apply grid cursor-pointer gap-1;
+    grid-template-columns: repeat(20, minmax(0, 1fr));
+  }
+  .cell {
+    @apply flex aspect-square items-center justify-center rounded-xs font-mono text-xs leading-none;
+    transition:
+      background-color 160ms,
+      box-shadow 160ms;
+  }
+  .cell-fraud {
+    background-color: color-mix(in oklab, var(--color-signal) 50%, var(--color-ground));
+  }
+  .cell-normal {
+    background-color: var(--color-line);
+  }
+  .cell:hover {
+    background-color: var(--color-mute);
+  }
+  .cell-revealed {
+    @apply bg-panel;
+  }
+  .cell-selected {
+    box-shadow:
+      0 0 0 2px var(--color-ground),
+      0 0 0 4px var(--color-ink);
+  }
+  .key {
+    @apply mr-1 inline-block size-2.5 rounded-xs;
+  }
+  .gauge-arc {
+    transition: stroke-dasharray 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .reveal {
+    @apply w-full cursor-pointer rounded bg-signal px-5 py-3 text-lg font-semibold text-ground transition-[filter] hover:brightness-110;
+  }
+  .answer {
+    animation: appear 260ms ease-out;
+  }
+  .dial input {
+    @apply mt-2 mb-1 block h-7 w-full cursor-pointer;
+    accent-color: var(--color-signal);
+  }
+  .stops {
+    @apply flex justify-between font-mono text-sm text-mute;
+  }
+  .stops span {
+    @apply flex w-4 justify-center;
+  }
+  .scales {
+    @apply mb-3 grid grid-cols-2 gap-4;
+  }
+  .beam {
+    @apply grid grid-cols-2 gap-0.5;
+  }
+  .beam-side {
+    @apply relative flex h-9 bg-panel;
+  }
+  .beam-fill {
+    @apply h-full;
+    transition: width 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .chance {
+    @apply absolute inset-y-[-5px] left-1/2 border-l-2 border-dashed border-ink;
+  }
+  .fact {
+    @apply border-t border-line pt-3;
+  }
+  .toggle {
+    @apply flex rounded border border-line text-sm;
+  }
+  .toggle button {
+    @apply cursor-pointer px-3 py-1.5 text-mute transition-colors;
+  }
+  .toggle button[aria-pressed='true'] {
+    @apply bg-line text-ink;
+  }
+  .loading {
+    animation: breathe 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
