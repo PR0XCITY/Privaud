@@ -1,6 +1,9 @@
 import { lazy, useState } from 'react'
 
-import { findPrivacyLevel, type PrivacyLevel, type Summary } from '../lib/schema'
+import { buildSummaryValues } from '../lib/explain'
+import { findPrivacyLevel, type DemoData, type PrivacyLevel, type Summary } from '../lib/schema'
+import { ExplainPanel } from './ExplainPanel'
+import { FindingsCards } from './FindingsCards'
 import type { LeakageMetric } from './LeakageChart'
 import { WhenVisible } from './WhenVisible'
 
@@ -49,7 +52,8 @@ function renderFact(f: Fact) {
   )
 }
 
-export function FindingsSection({ summary }: { summary: Summary }) {
+export function FindingsSection({ data }: { data: DemoData }) {
+  const summary = data.summary
   const [m, setM] = useState<LeakageMetric>('auc')
   const k = summary.epsilons.filter(function hasSignificantGap(l: PrivacyLevel) {
     return (m === 'auc' ? l.class_auc_p : l.class_tpr_p) < 0.05
@@ -100,11 +104,13 @@ export function FindingsSection({ summary }: { summary: Summary }) {
             fraud and normal is statistically significant at {k} of {summary.epsilons.length} levels
             (paired t-test, Holm-adjusted).
           </p>
+          <ExplainPanel id="leakage" values={buildSummaryValues(data, 'inf')} />
         </div>
         <ul className="grid content-start gap-6 sm:grid-cols-2 lg:grid-cols-1">
           {buildHeadlineFacts(summary).map(renderFact)}
         </ul>
       </div>
+      <FindingsCards data={data} />
       <p className="note mt-8 max-w-3xl">
         No detected leak does not mean none exists: a stronger attack might still find one.
       </p>
