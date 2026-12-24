@@ -1,7 +1,6 @@
 import argparse
 import json
 import math
-import shutil
 from pathlib import Path
 from typing import Any
 
@@ -19,33 +18,29 @@ from privaud.data import (
 )
 from privaud.dp import format_epsilon_label
 from privaud.experiments import (
-    UTILITY_KEYS,
     build_dp_target_name,
     expand_grid_targets,
     load_grid_config,
     load_grid_results,
-    order_grid_targets,
-    summarise_grid_metric,
 )
-from privaud.findings import adjust_p_values_with_holm, run_paired_class_test
 from privaud.logs import get_structured_logger, log_structured_event
 from privaud.models import load_fraud_mlp_safetensors
+from privaud.onnx_export import export_fraud_mlp_to_onnx
 
 ROOT = Path(__file__).resolve().parents[1]
 EPSILONS = (math.inf, 5.0, 1.0, 0.5)
 SEED = 0
 RECORDS_PER_GROUP = 50
-MAX_ASSET_BYTES = 20 * 1024 * 1024
-FIGURES = ("fig_privacy_utility", "fig_per_class_leakage", "fig_per_class_auc")
-SUMMARY_KEYS = (
-    *(f"utility_{k}" for k in UTILITY_KEYS),
-    "overall_auc",
-    "overall_tpr_at_0.1pct_fpr",
-    "fraud_auc",
-    "normal_auc",
-    "fraud_tpr_at_1pct_fpr",
-    "normal_tpr_at_1pct_fpr",
-)
+MAX_ASSET_BYTES = 10 * 1024 * 1024
+SUMMARY_COLUMNS = {
+    "auprc": "utility_auprc",
+    "fraud_recall_at_1pct_fpr": "utility_fraud_recall_at_1pct_fpr",
+    "tpr_at_0.1pct_fpr": "overall_tpr_at_0.1pct_fpr",
+    "fraud_auc": "fraud_auc",
+    "normal_auc": "normal_auc",
+    "fraud_tpr_at_1pct_fpr": "fraud_tpr_at_1pct_fpr",
+    "normal_tpr_at_1pct_fpr": "normal_tpr_at_1pct_fpr",
+}
 
 lg = get_structured_logger("privaud.demo.export")
 
@@ -60,32 +55,40 @@ def sample_stratified_records(m: np.ndarray, y: np.ndarray, n: int, s: int) -> n
     return r.permutation(np.concatenate(ix))
 
 
-def convert_nan_to_none(v: float) -> float | None:
-    return None if math.isnan(v) else v
+def build_demo_summary(p: Path) -> dict[str, Any]:
+    d = pd.read_csv(p)
+    d = d[(d["attack"] == "rmia") & d["epsilon"].notna()].sort_values("epsilon", ascending=False)
+    rs = []
+    for _, r in d.iterrows():
+        o: dict[str, Any] = {"epsilon": format_epsilon_label(float(r["epsilon"]))}
+        for k, c in SUMMARY_COLUMNS.items():
+            o[k] = {"mean": round(float(r[f"{c}_mean"]), 6), "std": round(float(r[f"{c}_std"]), 6)}
+        o["class_auc_p"] = round(float(r["class_auc_p_holm"]), 6)
+        o["class_tpr_p"] = round(float(r["class_tpr_at_1pct_fpr_p_holm"]), 6)
+        rs.append(o)
+    return {"attack": "rmia", "seeds": int(d["n_seeds"].iloc[0]), "epsilons": rs}
 
 
-def build_demo_summary(g: pd.DataFrame) -> dict[str, Any]:
-    o: dict[str, Any] = {"seeds": int(g["seed"].nunique()), "attack": "rmia", "targets": {}}
-    for t in order_grid_targets(g):
-        d = {}
-        for k in SUMMARY_KEYS:
-            m, s = summarise_grid_metric(g, t, "rmia", k)
-            d[k] = {"mean": convert_nan_to_none(m), "std": convert_nan_to_none(s)}
-        o["targets"][t] = d
-    o["class_tests"] = {}
-    for k in ("auc", "tpr_at_1pct_fpr"):
-        ts = order_grid_targets(g)
-        rs = [run_paired_class_test(g, t, "rmia", k) for t in ts]
-        hs = adjust_p_values_with_holm([r["p"] for r in rs])
-        o["class_tests"][k] = {
-            r["target"]: {
-                "fraud": r["fraud"],
-                "normal": r["normal"],
-                "p_holm": convert_nan_to_none(h),
+def build_demo_records(
+    x: np.ndarray, y: np.ndarray, m: np.ndarray, ss: dict[str, np.ndarray]
+) -> dict[str, Any]:
+    return {
+        "seed": SEED,
+        "records": [
+            {
+                "id": i + 1,
+                "fraud": bool(y[i]),
+                "member": bool(m[i]),
+                "features": [round(float(v), 6) for v in x[i]],
+                "attack": {e: round(float(s[i]), 6) for e, s in ss.items()},
             }
-            for r, h in zip(rs, hs, strict=True)
-        }
-    return o
+            for i in range(len(y))
+        ],
+    }
+
+
+def write_compact_json(p: Path, o: dict[str, Any]) -> None:
+    p.write_text(json.dumps(o, allow_nan=False) + "\n", encoding="utf-8", newline="\n")
 
 
 def export_demo_assets(cf: dict[str, Any], od: Path) -> None:
@@ -103,8 +106,7 @@ def export_demo_assets(cf: dict[str, Any], od: Path) -> None:
     )
     ts = {t["target"]: t for t in expand_grid_targets(cf)}
     ac = cf["attack_settings"]
-    (od / "models").mkdir(parents=True, exist_ok=True)
-    ix, ds, ss = None, {}, []
+    ix, ds, ss = None, (), {}
     for e in EPSILONS:
         t = ts[build_dp_target_name(e)]
         lb = format_epsilon_label(e)
@@ -129,22 +131,13 @@ def export_demo_assets(cf: dict[str, Any], od: Path) -> None:
         if ix is None:
             ix = sample_stratified_records(o.is_member, o.y, RECORDS_PER_GROUP, SEED)
             x = np.concatenate([mb[0].numpy(), nm[0].numpy()])[ix]
-            ds = {"features": x, "is_fraud": o.y[ix].astype(bool), "is_member": o.is_member[ix]}
-        ss.append(o.scores[ix].astype(np.float64))
-        shutil.copyfile(p, od / "models" / f"eps_{lb}.safetensors")
-    np.savez_compressed(od / "records.npz", **ds, rmia_scores=np.stack(ss))
-    r = ts[build_dp_target_name(EPSILONS[0])]["recipe"]
-    j = {
-        "epsilons": [format_epsilon_label(e) for e in EPSILONS],
-        "model": {"hidden": r["hidden"], "dropout": r["dropout"]},
-        "seed": SEED,
-        **build_demo_summary(g),
-    }
-    (od / "summary.json").write_text(
-        json.dumps(j, indent=2, allow_nan=False) + "\n", encoding="utf-8", newline="\n"
+            ds = (x, o.y[ix], o.is_member[ix])
+        ss[lb] = o.scores[ix]
+        export_fraud_mlp_to_onnx(m, od / "models" / f"eps_{lb}.onnx")
+    write_compact_json(od / "records.json", build_demo_records(*ds, ss))
+    write_compact_json(
+        od / "summary.json", build_demo_summary(cf["findings_path"].parent / "grid_summary.csv")
     )
-    for n in FIGURES:
-        shutil.copyfile(cf["figures_dir"] / f"{n}.png", od / f"{n}.png")
     b = sum(p.stat().st_size for p in od.rglob("*") if p.is_file())
     if b > MAX_ASSET_BYTES:
         raise RuntimeError(f"demo assets are {b} bytes, limit is {MAX_ASSET_BYTES}")
@@ -162,7 +155,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", type=Path, default=ROOT / "configs" / "grid.yaml")
     a = ap.parse_args()
-    export_demo_assets(load_grid_config(a.config, ROOT), ROOT / "app" / "assets")
+    export_demo_assets(load_grid_config(a.config, ROOT), ROOT / "web" / "public" / "assets")
 
 
 if __name__ == "__main__":

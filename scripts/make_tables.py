@@ -10,6 +10,7 @@ from privaud.experiments import (
     order_grid_targets,
     summarise_grid_metric,
 )
+from privaud.findings import adjust_p_values_with_holm, run_paired_class_test
 from privaud.logs import get_structured_logger, log_structured_event
 from privaud.plots import ATTACK_LABELS, TARGET_LABELS
 
@@ -30,6 +31,7 @@ CLASS_COLUMNS = {
     "fraud_tpr_at_1pct_fpr": ("Fraud TPR@1\\%FPR (\\%)", 100),
     "normal_tpr_at_1pct_fpr": ("Normal TPR@1\\%FPR (\\%)", 100),
 }
+SUMMARY_KEYS = (*UTILITY_COLUMNS, *ATTACK_COLUMNS, *CLASS_COLUMNS)
 
 lg = get_structured_logger("privaud.tables")
 
@@ -82,6 +84,26 @@ def build_latex_table(
     )
 
 
+def build_grid_summary(g: pd.DataFrame, ats: list[str]) -> pd.DataFrame:
+    ts = order_grid_targets(g)
+    ps = {
+        (a, k): adjust_p_values_with_holm([run_paired_class_test(g, t, a, k)["p"] for t in ts])
+        for a in ats
+        for k in ("auc", "tpr_at_1pct_fpr")
+    }
+    rs = []
+    for i, t in enumerate(ts):
+        for a in ats:
+            w = g[(g["target"] == t) & (g["attack"] == a)]
+            r = {"target": t, "epsilon": w["epsilon"].iloc[0], "attack": a, "n_seeds": len(w)}
+            for k in SUMMARY_KEYS:
+                r[f"{k}_mean"], r[f"{k}_std"] = summarise_grid_metric(g, t, a, k)
+            for k in ("auc", "tpr_at_1pct_fpr"):
+                r[f"class_{k}_p_holm"] = ps[(a, k)][i]
+            rs.append(r)
+    return pd.DataFrame(rs)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", type=Path, default=ROOT / "configs" / "grid.yaml")
@@ -100,6 +122,7 @@ def main() -> None:
     for n, (c, k, h, s) in ts.items():
         lb = "tab:" + n.removeprefix("table_").replace("_", "-")
         (od / f"{n}.tex").write_text(build_latex_table(g, c, k, h, lb, s), encoding="utf-8")
+    build_grid_summary(g, at).to_csv(od.parent / "grid_summary.csv", index=False)
     log_structured_event(lg, "tables_written", output_dir=str(od), files=sorted(ts))
 
 
