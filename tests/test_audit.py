@@ -4,8 +4,8 @@ import numpy as np
 import pandas as pd
 import pytest
 from scipy.stats import binom
-from tests.conftest import make_synthetic_creditcard_frame
 
+from conftest import make_synthetic_creditcard_frame
 from privaud.attacks.loss_threshold import run_loss_threshold_attack
 from privaud.audit import (
     PrivacyViolationError,
