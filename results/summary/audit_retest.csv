@@ -1,0 +1,5 @@
+epsilon,group,k_plus,k_minus,correct,guesses,runs,pooled_lower_bound,pooled_lower_bound_corrected
+1.0,all,0,10,207,400,40,0.0,0.0
+1.0,all,100,100,4044,8000,40,0.0,0.0
+1.0,fraud,0,10,208,400,40,0.0,0.0
+1.0,fraud,100,100,4038,8000,40,0.0,0.0
